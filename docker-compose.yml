@@ -1,0 +1,41 @@
+version: '3.1'
+
+services:
+  mongo:
+    image: 'mongo'
+    ports:
+      - "4001:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: secret
+    command: |
+      mongod --bind_ip_all 
+      
+  server:
+    build: ./server
+    ports:
+      - "5000:5000"
+    env_file:
+      - ./server/.env.local
+    depends_on:
+      - mongo
+
+  client:
+    build:
+      context: ./client
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    env_file:
+      - ./client/.env.local
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./client:/client
+      - /client/node_modules
+    stdin_open: true
+    tty: true
+    depends_on:
+      - server
+      - mongo
